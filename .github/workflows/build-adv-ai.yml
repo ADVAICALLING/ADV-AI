@@ -4,6 +4,9 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,10 +43,11 @@ jobs:
           }
           if (Test-Path scripts/fetch_ffmpeg.py) {
             Write-Host "FFmpeg la raha hoon"
-            python scripts/fetch_ffmpeg.py
+            python scripts/fetch_ffmpeg.py x86_64-pc-windows-msvc
           }
           Write-Host "Vendor folder me kya hai:"
-          Get-ChildItem -Recurse -Depth 3 vendor, backend/vendor -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem -Recurse -Depth 3 backend/vendor -ErrorAction SilentlyContinue | Select-Object FullName
+          exit 0
       - name: Phir bhi missing ho to banao
         shell: python
         run: |
