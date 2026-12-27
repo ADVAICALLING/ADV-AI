@@ -48,23 +48,24 @@ jobs:
           python scripts/fetch_ffmpeg.py x86_64-pc-windows-msvc --method btbn
           Write-Host "FFmpeg files:"
           Get-ChildItem -Recurse -Filter "ffmpeg*" tauri -ErrorAction SilentlyContinue | Select-Object FullName
-      - name: Justfile me FFmpeg fix lagao
+      - name: FFmpeg dobara banne se roko
         shell: python
         run: |
-          import pathlib
+          import pathlib, re
           for name in ['justfile', 'Justfile']:
               p = pathlib.Path(name)
               if not p.exists():
                   continue
               t = p.read_text(encoding='utf-8', errors='ignore')
-              lines = []
-              for line in t.splitlines():
-                  if 'fetch_ffmpeg.py' in line and '--method' not in line:
-                      line = line.rstrip() + ' --method btbn'
-                      print('Fix lagaya:', line)
-                  lines.append(line)
-              p.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-          print('Justfile fix done')
+              new = re.sub(r'(?m)^(build(?:-local)?\s*:.*)$',
+                           lambda m: m.group(1).replace('build-ffmpeg', ''),
+                           t)
+              new = re.sub(r'[ \t]+', ' ', new)
+              p.write_text(new, encoding='utf-8')
+              for line in new.splitlines():
+                  if line.startswith('build'):
+                      print('Build line:', line)
+          print('FFmpeg rok diya, ready-made wala use hoga')
       - name: Phir bhi missing ho to banao
         shell: python
         run: |
