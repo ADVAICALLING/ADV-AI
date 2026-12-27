@@ -6,6 +6,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -16,16 +19,15 @@ jobs:
       - name: Rebrand to ADV AI
         shell: python
         run: |
-          import pathlib
-          skip={'.git','node_modules','target'}
-          for p in pathlib.Path('.').rglob('*'):
-              if any(x in skip for x in p.parts) or not p.is_file(): continue
-              if p.suffix not in {'.json','.toml','.md','.ts','.tsx','.js','.rs','.html','.yml','.yaml','.py'}: continue
-              if p.name in {'LICENSE','THIRD_PARTY_NOTICES.md'}: continue
-              try: t=p.read_text(encoding='utf-8')
-              except: continue
-              n=t.replace('Voicebox','ADV AI').replace('voicebox','adv-ai')
-              if n!=t: p.write_text(n,encoding='utf-8')
+          import pathlib, json
+          for p in pathlib.Path('.').rglob('tauri.conf.json'):
+              t=p.read_text(encoding='utf-8')
+              p.write_text(t.replace('Voicebox','ADV AI'),encoding='utf-8')
+          for p in pathlib.Path('.').rglob('index.html'):
+              if 'node_modules' in p.parts: continue
+              t=p.read_text(encoding='utf-8',errors='ignore')
+              p.write_text(t.replace('Voicebox','ADV AI'),encoding='utf-8')
+          print('Rebrand done')
       - name: Setup
         run: just setup
       - name: Build Windows app
@@ -35,6 +37,6 @@ jobs:
         with:
           name: ADV-AI-Windows
           path: |
-            **/*.exe
-            **/*.msi
+            */.exe
+            */.msi
           if-no-files-found: warn
