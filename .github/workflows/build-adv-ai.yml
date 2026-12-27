@@ -52,6 +52,9 @@ jobs:
           print("ADV AI rebrand done, updater signing disabled")
           '@ | Set-Content patch_adv_ai.py -Encoding utf8
           python patch_adv_ai.py
+      - name: Setup project
+        shell: pwsh
+        run: just setup
       - name: Build Windows app
         shell: pwsh
         run: just build
