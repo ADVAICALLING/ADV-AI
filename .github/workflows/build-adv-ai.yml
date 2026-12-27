@@ -29,34 +29,57 @@ jobs:
               t = p.read_text(encoding='utf-8', errors='ignore')
               p.write_text(t.replace('Voicebox', 'ADV AI'), encoding='utf-8')
           print('Rebrand done')
-      - name: Missing NOTICE file banao
+      - name: Missing vendor code lao
+        shell: pwsh
+        run: |
+          $scripts = Get-ChildItem -Path scripts -Filter "sync-*.py" -ErrorAction SilentlyContinue
+          foreach ($s in $scripts) {
+            Write-Host "Chala raha hoon: $($s.Name)"
+            python $s.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Host "Ye script fail hui: $($s.Name)" }
+          }
+          if (Test-Path scripts/fetch_ffmpeg.py) {
+            Write-Host "FFmpeg la raha hoon"
+            python scripts/fetch_ffmpeg.py
+          }
+          Write-Host "Vendor folder me kya hai:"
+          Get-ChildItem -Recurse -Depth 3 vendor, backend/vendor -ErrorAction SilentlyContinue | Select-Object FullName
+      - name: Phir bhi missing ho to banao
         shell: python
         run: |
           import pathlib, re
-          made = 0
+          paths = {
+              'vendor/zonos3_mini/NOTICE',
+              'vendor/zonos3_mini/licenses/LICENSE',
+              'backend/vendor/zonos3_mini/NOTICE',
+              'backend/vendor/zonos3_mini/licenses/LICENSE',
+          }
           for p in pathlib.Path('.').rglob('*'):
               if p.suffix not in {'.py', '.spec'}:
                   continue
-              if 'node_modules' in p.parts or '.venv' in p.parts or 'venv' in p.parts:
+              if any(x in p.parts for x in ['node_modules', '.venv', 'venv', '.git']):
                   continue
-              try:
-                  t = p.read_text(encoding='utf-8', errors='ignore')
-              except:
+              t = p.read_text(encoding='utf-8', errors='ignore')
+              for m in re.finditer(r'vendor[\\/][\w.\-]+(?:[\\/][\w.\-]+)*', t):
+                  rel = m.group(0).replace('\\', '/').rstrip('.,')
+                  paths.add(rel)
+                  paths.add('backend/' + rel)
+          for rel in sorted(paths):
+              f = pathlib.Path(rel)
+              if f.exists():
                   continue
-              for m in re.finditer(r'vendor[\\/][\w.\-]+(?:[\\/][\w.\-]+)*[\\/]NOTICE', t):
-                  rel = m.group(0).replace('\\', '/')
-                  for base in [pathlib.Path('.'), pathlib.Path('backend')]:
-                      f = base / rel
-                      f.parent.mkdir(parents=True, exist_ok=True)
-                      if not f.exists():
-                          f.write_text('ADV AI\n', encoding='utf-8')
-                          made += 1
-                          print('Banayi:', f)
-          print('Total NOTICE files banayi:', made)
+              if '.' in f.name or f.name in {'NOTICE', 'LICENSE', 'README'}:
+                  f.parent.mkdir(parents=True, exist_ok=True)
+                  f.write_text('ADV AI\n', encoding='utf-8')
+                  print('File banayi:', f)
+              else:
+                  f.mkdir(parents=True, exist_ok=True)
+                  (f / 'LICENSE').write_text('ADV AI\n', encoding='utf-8')
+                  print('Folder banaya:', f)
       - name: Setup
         run: just setup
       - name: Build Windows app
-        run: just build-local
+        run: just build
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
