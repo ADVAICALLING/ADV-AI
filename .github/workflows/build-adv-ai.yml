@@ -41,13 +41,30 @@ jobs:
             python $s.FullName
             if ($LASTEXITCODE -ne 0) { Write-Host "Ye script fail hui: $($s.Name)" }
           }
-          if (Test-Path scripts/fetch_ffmpeg.py) {
-            Write-Host "FFmpeg la raha hoon"
-            python scripts/fetch_ffmpeg.py x86_64-pc-windows-msvc
-          }
-          Write-Host "Vendor folder me kya hai:"
-          Get-ChildItem -Recurse -Depth 3 backend/vendor -ErrorAction SilentlyContinue | Select-Object FullName
           exit 0
+      - name: FFmpeg ready-made lao
+        shell: pwsh
+        run: |
+          python scripts/fetch_ffmpeg.py x86_64-pc-windows-msvc --method btbn
+          Write-Host "FFmpeg files:"
+          Get-ChildItem -Recurse -Filter "ffmpeg*" tauri -ErrorAction SilentlyContinue | Select-Object FullName
+      - name: Justfile me FFmpeg fix lagao
+        shell: python
+        run: |
+          import pathlib
+          for name in ['justfile', 'Justfile']:
+              p = pathlib.Path(name)
+              if not p.exists():
+                  continue
+              t = p.read_text(encoding='utf-8', errors='ignore')
+              lines = []
+              for line in t.splitlines():
+                  if 'fetch_ffmpeg.py' in line and '--method' not in line:
+                      line = line.rstrip() + ' --method btbn'
+                      print('Fix lagaya:', line)
+                  lines.append(line)
+              p.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print('Justfile fix done')
       - name: Phir bhi missing ho to banao
         shell: python
         run: |
