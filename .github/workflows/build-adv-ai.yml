@@ -1,6 +1,9 @@
 name: Build ADV AI Windows EXE
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-adv-ai.yml"
 jobs:
   build:
     runs-on: windows-latest
@@ -19,94 +22,45 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install just
         run: cargo install just
-      - name: Rebrand to ADV AI
-        shell: python
-        run: |
-          import pathlib
-          for p in pathlib.Path('.').rglob('tauri.conf.json'):
-              t = p.read_text(encoding='utf-8')
-              p.write_text(t.replace('Voicebox', 'ADV AI'), encoding='utf-8')
-          for p in pathlib.Path('.').rglob('index.html'):
-              if 'node_modules' in p.parts:
-                  continue
-              t = p.read_text(encoding='utf-8', errors='ignore')
-              p.write_text(t.replace('Voicebox', 'ADV AI'), encoding='utf-8')
-          print('Rebrand done')
-      - name: Missing vendor code lao
+      - name: Install FFmpeg
         shell: pwsh
         run: |
-          $scripts = Get-ChildItem -Path scripts -Filter "sync-*.py" -ErrorAction SilentlyContinue
-          foreach ($s in $scripts) {
-            Write-Host "Chala raha hoon: $($s.Name)"
-            python $s.FullName
-            if ($LASTEXITCODE -ne 0) { Write-Host "Ye script fail hui: $($s.Name)" }
-          }
-          exit 0
-      - name: FFmpeg ready-made lao
+          choco install ffmpeg -y --no-progress
+          refreshenv
+          ffmpeg -version
+      - name: Rebrand to ADV AI and disable updater signing
         shell: pwsh
         run: |
-          python scripts/fetch_ffmpeg.py x86_64-pc-windows-msvc --method btbn
-          Write-Host "FFmpeg files:"
-          Get-ChildItem -Recurse -Filter "ffmpeg*" tauri -ErrorAction SilentlyContinue | Select-Object FullName
-      - name: FFmpeg dobara banne se roko
-        shell: python
-        run: |
-          import pathlib, re
-          for name in ['justfile', 'Justfile']:
-              p = pathlib.Path(name)
-              if not p.exists():
-                  continue
-              t = p.read_text(encoding='utf-8', errors='ignore')
-              new = re.sub(r'(?m)^(build(?:-local)?\s*:.*)$',
-                           lambda m: m.group(1).replace('build-ffmpeg', ''),
-                           t)
-              new = re.sub(r'[ \t]+', ' ', new)
-              p.write_text(new, encoding='utf-8')
-              for line in new.splitlines():
-                  if line.startswith('build'):
-                      print('Build line:', line)
-          print('FFmpeg rok diya, ready-made wala use hoga')
-      - name: Phir bhi missing ho to banao
-        shell: python
-        run: |
-          import pathlib, re
-          paths = {
-              'vendor/zonos3_mini/NOTICE',
-              'vendor/zonos3_mini/licenses/LICENSE',
-              'backend/vendor/zonos3_mini/NOTICE',
-              'backend/vendor/zonos3_mini/licenses/LICENSE',
-          }
-          for p in pathlib.Path('.').rglob('*'):
-              if p.suffix not in {'.py', '.spec'}:
-                  continue
-              if any(x in p.parts for x in ['node_modules', '.venv', 'venv', '.git']):
-                  continue
-              t = p.read_text(encoding='utf-8', errors='ignore')
-              for m in re.finditer(r'vendor[\\/][\w.\-]+(?:[\\/][\w.\-]+)*', t):
-                  rel = m.group(0).replace('\\', '/').rstrip('.,')
-                  paths.add(rel)
-                  paths.add('backend/' + rel)
-          for rel in sorted(paths):
-              f = pathlib.Path(rel)
-              if f.exists():
-                  continue
-              if '.' in f.name or f.name in {'NOTICE', 'LICENSE', 'README'}:
-                  f.parent.mkdir(parents=True, exist_ok=True)
-                  f.write_text('ADV AI\n', encoding='utf-8')
-                  print('File banayi:', f)
-              else:
-                  f.mkdir(parents=True, exist_ok=True)
-                  (f / 'LICENSE').write_text('ADV AI\n', encoding='utf-8')
-                  print('Folder banaya:', f)
-      - name: Setup
-        run: just setup
+          @'
+          import json, pathlib
+          p = pathlib.Path("tauri/src-tauri/tauri.conf.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["productName"] = "ADV AI"
+          if isinstance(d.get("app"), dict) and isinstance(d["app"].get("windows"), list):
+              for w in d["app"]["windows"]:
+                  if isinstance(w, dict):
+                      w["title"] = "ADV AI"
+          d.setdefault("bundle", {})["createUpdaterArtifacts"] = False
+          plugins = d.setdefault("plugins", {})
+          if isinstance(plugins.get("updater"), dict):
+              plugins["updater"]["active"] = False
+              plugins["updater"].pop("pubkey", None)
+          if isinstance(d.get("tauri"), dict) and isinstance(d["tauri"].get("updater"), dict):
+              d["tauri"]["updater"]["active"] = False
+              d["tauri"]["updater"].pop("pubkey", None)
+          p.write_text(json.dumps(d, indent=2), encoding="utf-8")
+          print("ADV AI rebrand done, updater signing disabled")
+          '@ | Set-Content patch_adv_ai.py -Encoding utf8
+          python patch_adv_ai.py
       - name: Build Windows app
+        shell: pwsh
         run: just build
       - name: Upload EXE
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ADV-AI-Windows
           path: |
-            */.exe
-            */.msi
+            tauri/src-tauri/target/release/bundle/nsis/*.exe
+            tauri/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: warn
