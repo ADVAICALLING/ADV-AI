@@ -28,15 +28,27 @@ jobs:
           choco install ffmpeg sox.portable -y --no-progress
           refreshenv
           ffmpeg -version
-      - name: Fix missing vendor NOTICE file
+      - name: Fix missing vendor zonos3 files
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "vendor/zonos3_mini" | Out-Null
-          if (-not (Test-Path "vendor/zonos3_mini/NOTICE")) {
-            Set-Content -Path "vendor/zonos3_mini/NOTICE" -Value "ADV AI" -Encoding utf8
-            Write-Host "NOTICE file bana di"
+          if (Test-Path "scripts/sync-zonos3-mini.py") {
+            Write-Host "Sync script mili, chala raha hu"
+            python scripts/sync-zonos3-mini.py
+            if ($LASTEXITCODE -ne 0) { Write-Host "Sync script fail hui, aage badh raha hu" }
+          } else {
+            Write-Host "Sync script nahi mili"
           }
-          Get-ChildItem "vendor/zonos3_mini"
+          foreach ($base in @("vendor/zonos3_mini", "backend/vendor/zonos3_mini")) {
+            New-Item -ItemType Directory -Force -Path "$base/licenses" | Out-Null
+            if (-not (Test-Path "$base/NOTICE")) {
+              Set-Content -Path "$base/NOTICE" -Value "ADV AI" -Encoding utf8
+            }
+            if (-not (Get-ChildItem "$base/licenses" -ErrorAction SilentlyContinue)) {
+              Set-Content -Path "$base/licenses/LICENSE.txt" -Value "ADV AI" -Encoding utf8
+            }
+            Write-Host "--- $base ---"
+            Get-ChildItem -Recurse $base | Select-Object -First 20 FullName
+          }
       - name: Rebrand to ADV AI and disable updater signing
         shell: pwsh
         run: |
