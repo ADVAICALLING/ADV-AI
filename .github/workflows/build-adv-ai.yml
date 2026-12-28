@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".【entity-github¦canonical_name=GitHub】/workflows/build-adv-ai.yml"
+      - ".github/workflows/build-adv-ai.yml"
 jobs:
   build:
     runs-on: windows-latest
@@ -94,7 +94,13 @@ jobs:
         run: just setup
       - name: Build Windows app
         shell: pwsh
-        run: just build
+        env:
+          TEMP: D:/a/temp
+          TMP: D:/a/temp
+          TMPDIR: D:/a/temp
+        run: |
+          New-Item -ItemType Directory -Force -Path "D:/a/temp" | Out-Null
+          just build
       - name: Upload EXE
         if: always()
         uses: actions/upload-artifact@v4
