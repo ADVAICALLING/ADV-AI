@@ -81,10 +81,10 @@ jobs:
           plugins = d.setdefault("plugins", {})
           if isinstance(plugins.get("updater"), dict):
               plugins["updater"]["active"] = False
-              plugins["updater"].pop("pubkey", None)
+              plugins["updater"]["endpoints"] = []
           if isinstance(d.get("tauri"), dict) and isinstance(d["tauri"].get("updater"), dict):
               d["tauri"]["updater"]["active"] = False
-              d["tauri"]["updater"].pop("pubkey", None)
+              d["tauri"]["updater"]["endpoints"] = []
           p.write_text(json.dumps(d, indent=2), encoding="utf-8")
           print("ADV AI rebrand done, updater signing disabled")
           '@ | Set-Content patch_adv_ai.py -Encoding utf8
