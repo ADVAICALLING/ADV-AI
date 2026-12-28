@@ -22,6 +22,23 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install just
         run: cargo install just
+      - name: Install MSYS2 MINGW64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            make
+            [STRIPPED 70 bytes] name: Check make and gcc
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;$env:PATH"
+          make --version
+          gcc --version
+          sh --version
+          "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install FFmpeg and Sox
         shell: pwsh
         run: |
