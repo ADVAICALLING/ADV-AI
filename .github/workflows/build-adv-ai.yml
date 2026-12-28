@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/build-adv-ai.yml"
+      - ".【entity-github¦canonical_name=GitHub】/workflows/build-adv-ai.yml"
 jobs:
   build:
     runs-on: windows-latest
@@ -28,9 +28,8 @@ jobs:
           msystem: MINGW64
           update: true
           path-type: inherit
-          install: >-
-            make
-            [STRIPPED 70 bytes] name: Check make and gcc
+          install: make mingw-w64-x86_64-gcc mingw-w64-x86_64-zlib mingw-w64-x86_64-pkgconf nasm
+      - name: Check make and gcc
         shell: pwsh
         run: |
           $env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;$env:PATH"
