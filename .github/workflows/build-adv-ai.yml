@@ -22,28 +22,28 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install just
         run: cargo install just
-      - name: Install MSYS2 MINGW64 toolchain
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: true
-          path-type: inherit
-          install: make mingw-w64-x86_64-gcc mingw-w64-x86_64-zlib mingw-w64-x86_64-pkgconf nasm
-      - name: Check make and gcc
-        shell: pwsh
-        run: |
-          $env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;$env:PATH"
-          make --version
-          gcc --version
-          sh --version
-          "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          "C:\msys64\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install FFmpeg and Sox
         shell: pwsh
         run: |
           choco install ffmpeg sox.portable -y --no-progress
           refreshenv
           ffmpeg -version
+      - name: Download ready-made FFmpeg sidecar
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-8.1.zip"
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_dl -Force
+          $ffmpeg = Get-ChildItem -Recurse ffmpeg_dl -Filter ffmpeg.exe | Select-Object -First 1
+          $ffprobe = Get-ChildItem -Recurse ffmpeg_dl -Filter ffprobe.exe | Select-Object -First 1
+          Write-Host "ffmpeg mila: $($ffmpeg.FullName)"
+          Write-Host "ffprobe mila: $($ffprobe.FullName)"
+          New-Item -ItemType Directory -Force -Path "tauri/src-tauri/binaries" | Out-Null
+          Copy-Item $ffmpeg.FullName "tauri/src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe" -Force
+          Copy-Item $ffprobe.FullName "tauri/src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe" -Force
+          Set-Content -Path "tauri/src-tauri/binaries/FFMPEG-NOTICE.txt" -Value "FFmpeg LGPL build from BtbN/FFmpeg-Builds" -Encoding utf8
+          Set-Content -Path "scripts/fetch_ffmpeg.py" -Value "print('[fetch_ffmpeg] skipped, sidecar already present')" -Encoding utf8
+          Get-ChildItem "tauri/src-tauri/binaries"
       - name: Fix missing vendor zonos3 files
         shell: pwsh
         run: |
@@ -94,13 +94,7 @@ jobs:
         run: just setup
       - name: Build Windows app
         shell: pwsh
-        env:
-          TEMP: D:/a/temp
-          TMP: D:/a/temp
-          TMPDIR: D:/a/temp
-        run: |
-          New-Item -ItemType Directory -Force -Path "D:/a/temp" | Out-Null
-          just build
+        run: just build
       - name: Upload EXE
         if: always()
         uses: actions/upload-artifact@v4
