@@ -89,6 +89,60 @@ jobs:
           print("ADV AI rebrand done, updater signing disabled")
           '@ | Set-Content patch_adv_ai.py -Encoding utf8
           python patch_adv_ai.py
+      - name: ADV AI pura UI lagao
+        shell: pwsh
+        run: |
+          @'
+          import pathlib, shutil
+          logo = pathlib.Path("ADV AI.png")
+          print("Logo mila:", logo.exists())
+          if logo.exists():
+              for folder in [pathlib.Path("app/src/assets"), pathlib.Path("tauri/src-tauri/icons")]:
+                  if folder.exists():
+                      for img in folder.rglob("*.png"):
+                          shutil.copyfile(logo, img)
+                          print("Logo lagaya:", img)
+          badlo = [
+              ("docs.voicebox.sh", "Help@BookMyCast.com"),
+              ("voicebox.sh", "Help@BookMyCast.com"),
+              ("Buy me a coffee", "Support: 9131743901"),
+              ("Jamie Pine", "Ankit Sahu"),
+              ("Set up Voicebox", "Set up ADV AI"),
+              ("Voicebox", "ADV AI"),
+          ]
+          kul = 0
+          for f in pathlib.Path("app/src").rglob("*"):
+              if f.suffix in (".tsx", ".ts", ".json") and f.is_file():
+                  try:
+                      t = f.read_text(encoding="utf-8")
+                  except Exception:
+                      continue
+                  purana = t
+                  for a, b in badlo:
+                      t = t.replace(a, b)
+                  if t != purana:
+                      f.write_text(t, encoding="utf-8")
+                      kul += 1
+                      print("Naam badla:", f)
+          print("Kul file me naam badla:", kul)
+          css = pathlib.Path("app/src/index.css")
+          if css.exists():
+              style = """
+          /* ADV AI UI */
+          body { background: linear-gradient(135deg, #e8edff 0%, #f7f8ff 55%, #fff3e0 100%) !important; font-family: 'Segoe UI', Arial, sans-serif !important; }
+          aside, nav { background: linear-gradient(180deg, #0b1026 0%, #172554 100%) !important; }
+          aside *, nav * { color: #ffffff !important; }
+          aside a:hover, nav a:hover, aside button:hover, nav button:hover { background: rgba(245,158,11,0.25) !important; border-radius: 12px !important; }
+          button { border-radius: 12px !important; }
+          h1, h2 { color: #172554 !important; letter-spacing: -0.02em !important; }
+          body::after { content: 'ADV AI  |  Support: 9131743901  |  Help@BookMyCast.com'; position: fixed; right: 14px; bottom: 8px; z-index: 9999; font-size: 12px; font-weight: 600; color: #172554; background: rgba(255,255,255,0.85); padding: 4px 10px; border-radius: 999px; pointer-events: none; }
+          """
+              css.write_text(css.read_text(encoding="utf-8") + style, encoding="utf-8")
+              print("ADV AI rang lag gaya")
+          else:
+              print("index.css nahi mili")
+          '@ | Set-Content patch_ui.py -Encoding utf8
+          python patch_ui.py
       - name: Setup project
         shell: pwsh
         run: just setup
